@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/>
+<meta name="theme-color" content="#0e2a1a"/>
+<title>トランプシャッフル</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+P+One&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{
+  font-family:"Mochiy Pop P One",system-ui,sans-serif;color:#fff;
+  background:
+    radial-gradient(700px 500px at 30% 20%,rgba(34,197,94,.25),transparent 70%),
+    radial-gradient(700px 500px at 70% 80%,rgba(250,204,21,.15),transparent 70%),
+    linear-gradient(180deg,#0e2a1a,#040c08);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;
+  perspective:1200px;
+}
+#app{
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  height:100dvh;padding:14px 16px;gap:10px;max-width:480px;margin:0 auto;
+}
+header{width:100%;display:flex;justify-content:space-between;align-items:center}
+.title{
+  font-size:clamp(20px,5.8vw,28px);
+  color:#fde047;-webkit-text-stroke:2.5px #000;paint-order:stroke fill;
+  text-shadow:3px 3px 0 #b45309,5px 5px 0 #000;
+  margin:0;transform:rotate(-2deg);
+}
+.tag{background:#16a34a;border:2.5px solid #000;padding:4px 10px;border-radius:999px;
+  font-size:11px;font-weight:900;box-shadow:2px 2px 0 #000;}
+
+.stats{width:100%;display:flex;gap:8px;}
+.stat{
+  flex:1;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);
+  border-radius:12px;padding:8px;text-align:center;
+}
+.stat .lbl{font-size:10px;opacity:.7;}
+.stat .val{font-size:clamp(16px,5vw,20px);color:#fde047;line-height:1.1;}
+
+.table{
+  flex:1;width:100%;position:relative;
+  background:
+    radial-gradient(ellipse at 50% 50%,rgba(34,197,94,.3),rgba(0,0,0,.4) 70%);
+  border:3px solid #000;border-radius:18px;
+  box-shadow:inset 0 0 30px rgba(0,0,0,.5),5px 5px 0 #000;
+  overflow:hidden;min-height:0;
+  transform-style:preserve-3d;
+}
+
+.deck{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  transform-style:preserve-3d;
+  width:80px;height:112px;
+}
+.card{
+  position:absolute;left:0;top:0;
+  width:80px;height:112px;
+  border-radius:8px;
+  border:2px solid #000;
+  box-shadow:0 2px 6px rgba(0,0,0,.6);
+  transform-style:preserve-3d;
+  transition:transform .8s cubic-bezier(.3,.7,.3,1);
+  backface-visibility:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:6px;font-family:"Mochiy Pop P One";
+  background:#fff;color:#000;
+}
+.card-back{
+  background:
+    repeating-linear-gradient(45deg,#7c1d1d 0 8px,#991b1b 8px 16px);
+  border:2px solid #000;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+}
+.card-back::after{
+  content:'♠';color:rgba(255,255,255,.3);font-size:42px;text-shadow:0 0 8px rgba(0,0,0,.5);
+}
+.card .corner{font-size:12px;line-height:1;font-weight:bold;}
+.card .corner.tr{text-align:right;}
+.card .center{text-align:center;font-size:38px;line-height:1;}
+.card .red{color:#dc2626;}
+
+.flying-card{
+  position:absolute;width:80px;height:112px;border-radius:8px;
+  border:2px solid #000;box-shadow:0 4px 12px rgba(0,0,0,.5);
+  font-family:"Mochiy Pop P One";font-weight:bold;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;
+}
+
+.btn-row{width:100%;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{
+  flex:1;min-width:80px;padding:14px;border:3px solid #000;border-radius:14px;
+  color:#fff;font-family:"Mochiy Pop P One",sans-serif;
+  font-size:14px;cursor:pointer;box-shadow:5px 5px 0 #000;
+}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000;}
+.btn.primary{background:linear-gradient(180deg,#16a34a,#14532d);}
+.btn.draw{background:linear-gradient(180deg,#fbbf24,#b45309);color:#000;}
+.btn.share{flex:0 0 auto;padding:14px 16px;background:linear-gradient(180deg,#1da1f2,#0c7ec0);}
+
+.drawn-area{
+  width:100%;background:rgba(0,0,0,.4);border:3px solid #fde047;
+  border-radius:14px;padding:10px;text-align:center;min-height:60px;
+  box-shadow:4px 4px 0 #000;display:flex;align-items:center;justify-content:center;gap:6px;
+  flex-wrap:wrap;
+}
+.drawn-area .placeholder{font-size:11px;opacity:.5;}
+.drawn-mini{
+  width:42px;height:60px;background:#fff;color:#000;
+  border:2px solid #000;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:bold;font-family:"Mochiy Pop P One";
+  box-shadow:1px 2px 4px rgba(0,0,0,.4);
+}
+.drawn-mini.red{color:#dc2626;}
+.drawn-mini.joker{background:linear-gradient(135deg,#fbbf24,#dc2626);color:#fff;font-size:14px;}
+</style>
+<style>/* spark-ux-v1 */input:not([type=button]):not([type=submit]):not([readonly]),textarea,select{font-size:16px}html{-webkit-text-size-adjust:100%}body{overscroll-behavior:none}button{touch-action:manipulation}</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="トランプ">
+<!-- spark-pwa-v1 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="トランプシャッフル">
+<meta property="og:description" content="52枚＋ジョーカーを物理シャッフルしてドロー">
+<meta property="og:url" content="https://maxtakaharu34-cmd.github.io/trump-jp/">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="トランプシャッフル">
+<meta name="twitter:description" content="52枚＋ジョーカーを物理シャッフルしてドロー">
+<meta name="twitter:image" content="og.png">
+<!-- spark-og-v1 -->
+<style>/* spark-ux-v2 */*{-webkit-touch-callout:none}html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}input,select,textarea{-webkit-appearance:none;appearance:none}button{cursor:pointer}button:disabled{cursor:not-allowed}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #5fc4ff;outline-offset:2px}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}</style>
+<script>/* spark-ux-v2 haptic */(function(){if(!navigator.vibrate)return;var last=0;document.addEventListener("click",function(e){var now=Date.now();if(now-last<50)return;var t=e.target&&e.target.closest&&e.target.closest("button,a[role=button],[data-haptic]");if(!t||t.disabled)return;last=now;try{navigator.vibrate(8)}catch(_){}},{passive:true});})();</script>
+<style>/* spark-ux-v3 */#sx-loading{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:11000;display:none;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}#sx-loading.show{display:flex}#sx-loading .sp{width:50px;height:50px;border:5px solid rgba(255,255,255,.2);border-top-color:#5fc4ff;border-radius:50%;animation:sx-spin .8s linear infinite}@keyframes sx-spin{to{transform:rotate(360deg)}}.sx-toast{position:fixed;bottom:80px;left:50%;transform:translate(-50%,30px);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:11500;opacity:0;transition:opacity .3s,transform .3s;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.4);font-family:system-ui,-apple-system,sans-serif;pointer-events:none}.sx-toast.show{opacity:1;transform:translate(-50%,0)}.sx-toast-success{background:#10b981}.sx-toast-error{background:#ef4444}.sx-toast-warn{background:#f59e0b}.sx-pwa-banner{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(20,20,30,.95);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:9998;max-width:92%;width:340px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px;font-family:system-ui,-apple-system,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:sx-pwa-in .35s ease-out}@keyframes sx-pwa-in{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translateX(-50%)}}.sx-pwa-banner .ico{font-size:22px;flex-shrink:0}.sx-pwa-banner .body{flex:1;line-height:1.3;min-width:0}.sx-pwa-banner .body b{display:block;font-size:12px;font-weight:700;margin-bottom:1px}.sx-pwa-banner .body span{font-size:10px;opacity:.7;display:block}.sx-pwa-banner button{flex-shrink:0;background:#5fc4ff;color:#000;border:0;padding:7px 12px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}.sx-pwa-banner button.x{background:transparent;color:#aaa;font-size:18px;padding:0;width:26px;height:26px;line-height:1}.sx-alert{padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.5;border:1.5px solid;font-family:system-ui,sans-serif}.sx-alert-error{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.4);color:#fff}.sx-alert-warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4);color:#fff}.sx-alert-info{background:rgba(95,196,255,.12);border-color:rgba(95,196,255,.4);color:#fff}</style>
+<script>/* spark-ux-v3 */(function(){if(window.SX)return;function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}var SX={};window.SX=SX;var lEl=null,lN=0;SX.loading=function(on){if(on){lN++;if(!lEl){lEl=el("div");lEl.id="sx-loading";lEl.appendChild(el("div","sp"));document.body.appendChild(lEl)}lEl.classList.add("show")}else{lN=Math.max(0,lN-1);if(lN===0&&lEl)lEl.classList.remove("show")}};SX.toast=function(msg,opts){opts=opts||{};var t=el("div","sx-toast sx-toast-"+(opts.type||"info"),msg);document.body.appendChild(t);requestAnimationFrame(function(){t.classList.add("show")});setTimeout(function(){t.classList.remove("show");setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},300)},opts.duration||2200)};SX.success=function(m){SX.toast(m,{type:"success"})};SX.error=function(m,o){SX.toast(m,Object.assign({type:"error",duration:3500},o||{}))};SX.warn=function(m){SX.toast(m,{type:"warn"})};SX.alert=function(msg,kind){var d=el("div","sx-alert sx-alert-"+(kind||"info"),msg);return d};function pwa(){try{if(matchMedia("(display-mode: standalone)").matches)return;if(navigator.standalone)return;var key="sx-pwa-dismissed";var d=0;try{d=parseInt(localStorage.getItem(key)||"0",10)}catch(_){}if(Date.now()-d<7*86400000)return;var deferred=null,banner=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;show("android")});var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);if(isIOS&&!navigator.standalone){setTimeout(function(){show("ios")},6000)}function show(platform){if(banner)return;banner=el("div","sx-pwa-banner");banner.appendChild(el("div","ico","📱"));var b=el("div","body");b.appendChild(el("b","",platform==="ios"?"ホームに追加で再アクセス簡単！":"アプリとしてインストールできます"));b.appendChild(el("span","",platform==="ios"?"共有 → ホーム画面に追加":"タップでインストール"));banner.appendChild(b);var add=el("button","","追加");add.addEventListener("click",function(){if(deferred){deferred.prompt();deferred.userChoice.finally(function(){dismiss()})}else{SX.toast(platform==="ios"?"共有 → 「ホーム画面に追加」":"対応ブラウザでお試しを",{duration:4000});dismiss()}});var x=el("button","x","✕");x.addEventListener("click",dismiss);banner.appendChild(add);banner.appendChild(x);document.body.appendChild(banner);}function dismiss(){if(banner&&banner.parentNode)banner.parentNode.removeChild(banner);banner=null;try{localStorage.setItem(key,String(Date.now()))}catch(_){}}}catch(_){}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",pwa);else pwa();})();</script>
+<script>/* spark-track-v1 */(function(){if(window.SX_TRACKED)return;window.SX_TRACKED=true;var SU="https://qheeiwmzkhovlfdruomk.supabase.co",SK="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZWVpd216a2hvdmxmZHJ1b21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NzkyMTEsImV4cCI6MjA5MjI1NTIxMX0.eVKps24w6oydFOIQINhcuAXWlp29fXqylWOX8MxMRe0";var slug="";try{var parts=location.pathname.replace(/^\/|\/$/g,"").split("/");slug=parts[0]||"local"}catch(_){slug="unknown"}var sid="";try{sid=sessionStorage.getItem("sx_sid");if(!sid){sid=Math.random().toString(36).slice(2,10);sessionStorage.setItem("sx_sid",sid)}}catch(_){sid=Math.random().toString(36).slice(2,10)}var utm="";try{var p=new URLSearchParams(location.search);utm=p.get("utm_source")||p.get("ref")||""}catch(_){}var body={app_slug:slug,ref:(document.referrer||"").slice(0,200)||null,utm:utm.slice(0,50)||null,ua_mobile:/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent),session_id:sid};try{fetch(SU+"/rest/v1/pageviews",{method:"POST",headers:{"apikey":SK,"Authorization":"Bearer "+SK,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body),keepalive:true}).catch(function(){})}catch(_){}})();</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="title">🃏 シャッフル</h1>
+    <span class="tag">52枚＋ジョーカー</span>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="lbl">残り</div><div class="val" id="remain">54</div></div>
+    <div class="stat"><div class="lbl">ドロー</div><div class="val" id="drawn">0</div></div>
+    <div class="stat"><div class="lbl">シャッフル</div><div class="val" id="shuffles">0</div></div>
+  </div>
+
+  <div class="table" id="table">
+    <div class="deck" id="deck"></div>
+  </div>
+
+  <div class="drawn-area" id="drawn-area">
+    <span class="placeholder">引いたカードがここに並ぶ</span>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn primary" onclick="shuffleDeck()">🔀 シャッフル</button>
+    <button class="btn draw" onclick="drawCard()" id="draw-btn">🎴 1枚引く</button>
+    <button class="btn share" data-share>🔗</button>
+  </div>
+</div>
+
+<script>
+const SUITS = [
+  {sym:'♠',name:'spade',red:false},
+  {sym:'♥',name:'heart',red:true},
+  {sym:'♦',name:'diamond',red:true},
+  {sym:'♣',name:'club',red:false}
+];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+let deck = [], drawn = [], shuffles = 0;
+
+function buildDeck() {
+  deck = [];
+  for (const s of SUITS) {
+    for (const r of RANKS) {
+      deck.push({ rank:r, suit:s.sym, red:s.red, joker:false });
+    }
+  }
+  deck.push({ rank:'JOKER', suit:'★', red:false, joker:true });
+  deck.push({ rank:'JOKER', suit:'☆', red:true, joker:true });
+}
+
+function renderDeck() {
+  const deckEl = document.getElementById('deck');
+  while (deckEl.firstChild) deckEl.removeChild(deckEl.firstChild);
+  // Show stacked cards (max 8 visible)
+  const visible = Math.min(8, deck.length);
+  for (let i = 0; i < visible; i++) {
+    const c = document.createElement('div');
+    c.className = 'card-back card';
+    c.style.transform = `translateZ(${i*1.5}px) translate(${i*0.5}px,${-i*0.5}px)`;
+    deckEl.appendChild(c);
+  }
+  document.getElementById('remain').textContent = deck.length;
+  document.getElementById('drawn').textContent = drawn.length;
+  document.getElementById('draw-btn').disabled = deck.length === 0;
+}
+
+function shuffleDeck() {
+  buildDeck();
+  drawn = [];
+  shuffles++;
+  document.getElementById('shuffles').textContent = shuffles;
+  // Fisher-Yates
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  // Animation: fly cards out and back
+  animateShuffle();
+  renderDrawn();
+}
+
+function animateShuffle() {
+  const tbl = document.getElementById('table');
+  const deckEl = document.getElementById('deck');
+  const tRect = tbl.getBoundingClientRect();
+  const dRect = deckEl.getBoundingClientRect();
+  const cx = dRect.left - tRect.left + dRect.width/2;
+  const cy = dRect.top - tRect.top + dRect.height/2;
+
+  const flyCount = 14;
+  for (let i = 0; i < flyCount; i++) {
+    setTimeout(() => {
+      const f = document.createElement('div');
+      f.className = 'flying-card card-back';
+      f.style.left = (cx - 40) + 'px';
+      f.style.top = (cy - 56) + 'px';
+      const angle = (Math.random() - 0.5) * Math.PI * 2;
+      const dist = 80 + Math.random() * 100;
+      const rot = (Math.random() - 0.5) * 720;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist;
+      f.style.transition = 'transform .35s ease-out';
+      tbl.appendChild(f);
+      requestAnimationFrame(() => {
+        f.style.transform = `translate(${tx}px,${ty}px) rotate(${rot}deg)`;
+      });
+      setTimeout(() => {
+        f.style.transition = 'transform .35s cubic-bezier(.4,.2,.5,1)';
+        f.style.transform = 'translate(0,0) rotate(0deg)';
+        setTimeout(() => f.remove(), 380);
+      }, 360);
+    }, i * 30);
+  }
+  setTimeout(renderDeck, 800);
+  try { navigator.vibrate && navigator.vibrate([15,40,15]); } catch(_){}
+}
+
+function drawCard() {
+  if (deck.length === 0) {
+    if (window.SX) SX.warn('カードが残っていません');
+    return;
+  }
+  const card = deck.pop();
+  drawn.push(card);
+  animateDraw(card);
+  renderDeck();
+  renderDrawn();
+  try { navigator.vibrate && navigator.vibrate(10); } catch(_){}
+}
+
+function animateDraw(card) {
+  const tbl = document.getElementById('table');
+  const deckEl = document.getElementById('deck');
+  const tRect = tbl.getBoundingClientRect();
+  const dRect = deckEl.getBoundingClientRect();
+  const cx = dRect.left - tRect.left + dRect.width/2 - 40;
+  const cy = dRect.top - tRect.top + dRect.height/2 - 56;
+
+  const f = document.createElement('div');
+  f.className = 'flying-card card-back';
+  f.style.left = cx + 'px';
+  f.style.top = cy + 'px';
+  f.style.transformStyle = 'preserve-3d';
+  tbl.appendChild(f);
+
+  const targetX = (Math.random() - 0.5) * (tRect.width - 120);
+  const targetY = -tRect.height/2 + 80;
+  const rotZ = (Math.random() - 0.5) * 30;
+
+  // Flip and move
+  requestAnimationFrame(() => {
+    f.style.transition = 'transform .9s cubic-bezier(.3,.7,.3,1)';
+    f.style.transform = `translate(${targetX}px,${targetY}px) rotate(${rotZ}deg) rotateY(180deg) scale(1.4)`;
+  });
+
+  // Replace with face-up at midway
+  setTimeout(() => {
+    while (f.firstChild) f.removeChild(f.firstChild);
+    f.className = 'flying-card';
+    if (card.joker) {
+      f.style.background = 'linear-gradient(135deg,#fbbf24,#dc2626)';
+      f.style.color = '#fff';
+      f.textContent = '★ JOKER ★';
+      f.style.fontSize = '14px';
+    } else {
+      f.style.background = '#fff';
+      f.style.color = card.red ? '#dc2626' : '#000';
+      // Build content with elements
+      const top = document.createElement('div');
+      top.className = 'corner';
+      top.style.position='absolute';top.style.top='6px';top.style.left='6px';
+      top.textContent = card.rank;
+      const center = document.createElement('div');
+      center.style.fontSize='38px';
+      center.textContent = card.suit;
+      const bot = document.createElement('div');
+      bot.className = 'corner';
+      bot.style.position='absolute';bot.style.bottom='6px';bot.style.right='6px';
+      bot.style.transform='rotate(180deg)';
+      bot.textContent = card.rank;
+      f.appendChild(top); f.appendChild(center); f.appendChild(bot);
+    }
+  }, 450);
+
+  setTimeout(() => {
+    f.style.transition = 'opacity .4s, transform .4s';
+    f.style.opacity = '0';
+    f.style.transform += ' translateY(20px)';
+    setTimeout(() => f.remove(), 420);
+  }, 1600);
+}
+
+function renderDrawn() {
+  const area = document.getElementById('drawn-area');
+  while (area.firstChild) area.removeChild(area.firstChild);
+  if (drawn.length === 0) {
+    const p = document.createElement('span');
+    p.className = 'placeholder';
+    p.textContent = '引いたカードがここに並ぶ';
+    area.appendChild(p);
+    return;
+  }
+  // show last 10
+  const recent = drawn.slice(-10);
+  recent.forEach(c => {
+    const m = document.createElement('div');
+    m.className = 'drawn-mini' + (c.red ? ' red' : '') + (c.joker ? ' joker' : '');
+    if (c.joker) {
+      m.textContent = 'JKR';
+    } else {
+      const rk = document.createElement('div'); rk.style.fontSize='11px';
+      rk.textContent = c.rank;
+      const su = document.createElement('div'); su.style.fontSize='16px';
+      su.textContent = c.suit;
+      m.appendChild(rk); m.appendChild(su);
+    }
+    area.appendChild(m);
+  });
+  if (drawn.length > 10) {
+    const more = document.createElement('span');
+    more.style.fontSize='11px';more.style.opacity='.6';
+    more.textContent = `+${drawn.length-10}`;
+    area.appendChild(more);
+  }
+}
+
+buildDeck();
+// initial shuffle
+for (let i = deck.length-1; i > 0; i--) {
+  const j = Math.floor(Math.random()*(i+1));
+  [deck[i], deck[j]] = [deck[j], deck[i]];
+}
+renderDeck();
+</script>
+<style>/* spark-cross-v3 */#sx-apps{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:9999;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:2px solid rgba(255,255,255,.4);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.4)}#sx-apps:active{transform:scale(.92)}#sx-modal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif}#sx-modal.open{display:flex}#sx-modal-inner{background:#1a1a2e;border:2px solid rgba(255,255,255,.2);border-radius:14px;max-width:420px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;color:#fff}#sx-modal-head{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:center}#sx-modal-head .ttl{font-size:14px;font-weight:bold}#sx-modal-close{background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer;padding:0;line-height:1;width:32px;height:32px}#sx-list-host{flex:1;overflow-y:auto}#sx-modal-list{padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}#sx-modal-list a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;color:#fff;text-decoration:none;border-radius:10px;background:rgba(255,255,255,.05);font-size:11px;text-align:center;line-height:1.3}#sx-modal-list a:active{background:rgba(255,255,255,.15);transform:scale(.97)}#sx-modal-list .e{font-size:28px;line-height:1}.sx-skel{padding:32px 16px;text-align:center;opacity:.6;font-size:12px}</style>
+<button id="sx-apps" aria-label="other apps">🎮</button>
+<script>(function(){var SU="https://qheeiwmzkhovlfdruomk.supabase.co",SK="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZWVpd216a2hvdmxmZHJ1b21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NzkyMTEsImV4cCI6MjA5MjI1NTIxMX0.eVKps24w6oydFOIQINhcuAXWlp29fXqylWOX8MxMRe0";var CK="sx_apps_cache_v1",TTL=5*60*1000;var b=document.getElementById("sx-apps");if(!b)return;var m=null,host=null,titleEl=null;function lc(){try{var c=JSON.parse(localStorage.getItem(CK)||"null");if(c&&Date.now()-c.t<TTL)return c.apps}catch(_){}return null}function sc(a){try{localStorage.setItem(CK,JSON.stringify({t:Date.now(),apps:a}))}catch(_){}}function fetchApps(){return fetch(SU+"/rest/v1/apps?select=slug,title,url,emoji&is_public=eq.true&order=created_at",{headers:{"apikey":SK,"Authorization":"Bearer "+SK}}).then(function(r){return r.json()}).then(function(a){if(Array.isArray(a))sc(a);return a})}function render(apps){if(!host)return;while(host.firstChild)host.removeChild(host.firstChild);var list=document.createElement("div");list.id="sx-modal-list";var here=location.pathname.replace(/\/$/,"").split("/").pop();apps.filter(function(a){return a.slug!==here}).forEach(function(a){var lnk=document.createElement("a");lnk.href=a.url;lnk.target="_blank";lnk.rel="noopener noreferrer";var e=document.createElement("span");e.className="e";e.textContent=a.emoji||"🎮";var n=document.createElement("span");n.textContent=a.title;lnk.appendChild(e);lnk.appendChild(n);list.appendChild(lnk)});host.appendChild(list);if(titleEl)titleEl.textContent="もっと遊ぶ ✨ ("+apps.length+"本)"}function open(){if(!m){m=document.createElement("div");m.id="sx-modal";var inner=document.createElement("div");inner.id="sx-modal-inner";var head=document.createElement("div");head.id="sx-modal-head";titleEl=document.createElement("div");titleEl.className="ttl";titleEl.textContent="もっと遊ぶ ✨";var c=document.createElement("button");c.id="sx-modal-close";c.textContent="✕";c.setAttribute("aria-label","close");c.addEventListener("click",close);head.appendChild(titleEl);head.appendChild(c);host=document.createElement("div");host.id="sx-list-host";var sk=document.createElement("div");sk.className="sx-skel";sk.textContent="読み込み中…";host.appendChild(sk);inner.appendChild(head);inner.appendChild(host);m.appendChild(inner);m.addEventListener("click",function(e){if(e.target===m)close()});document.body.appendChild(m);var cached=lc();if(cached)render(cached);fetchApps().then(function(a){if(Array.isArray(a)&&a.length)render(a)}).catch(function(){if(!cached){while(host.firstChild)host.removeChild(host.firstChild);var er=document.createElement("div");er.className="sx-skel";er.textContent="読み込みに失敗しました";host.appendChild(er)}});}m.classList.add("open")}function close(){if(m)m.classList.remove("open")}b.addEventListener("click",open);})();</script>
+<style>/* spark-rules-v1 */#sx-help{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:9999;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:2px solid rgba(255,255,255,.4);font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.4)}#sx-help:active{transform:scale(.92)}#sx-rules-modal{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif}#sx-rules-modal.open{display:flex}#sx-rules-inner{background:#1a1a2e;border:2px solid rgba(255,255,255,.2);border-radius:14px;max-width:420px;width:100%;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;color:#fff}#sx-rules-head{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}#sx-rules-head .ttl{font-size:14px;font-weight:bold}#sx-rules-close{background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer;padding:0;line-height:1;width:32px;height:32px}#sx-rules-body{padding:18px;overflow-y:auto;flex:1;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}.sx-rules-skel{padding:32px 16px;text-align:center;opacity:.6;font-size:12px}</style>
+<button id="sx-help" aria-label="rules">?</button>
+<script>(function(){var SU="https://qheeiwmzkhovlfdruomk.supabase.co",SK="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoZWVpd216a2hvdmxmZHJ1b21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NzkyMTEsImV4cCI6MjA5MjI1NTIxMX0.eVKps24w6oydFOIQINhcuAXWlp29fXqylWOX8MxMRe0";var CK="sx_rules_cache_v2",TTL=86400000;var b=document.getElementById("sx-help");if(!b)return;var m=null,body=null;function lc(s){try{var c=JSON.parse(localStorage.getItem(CK)||"{}");var e=c[s];if(e&&Date.now()-e.ts<TTL)return e.r}catch(_){}return null}function sc(s,r){try{var c=JSON.parse(localStorage.getItem(CK)||"{}");c[s]={r:r,ts:Date.now()};localStorage.setItem(CK,JSON.stringify(c))}catch(_){}}function getSlug(){try{return location.pathname.replace(/^\/|\/$/g,"").split("/")[0]||""}catch(_){return""}}function fetchRules(s){return fetch(SU+"/rest/v1/apps?select=rules&slug=eq."+encodeURIComponent(s),{headers:{"apikey":SK,"Authorization":"Bearer "+SK}}).then(function(r){return r.json()}).then(function(d){return d&&d[0]&&d[0].rules})}function open(){if(!m){m=document.createElement("div");m.id="sx-rules-modal";var inner=document.createElement("div");inner.id="sx-rules-inner";var head=document.createElement("div");head.id="sx-rules-head";var t=document.createElement("div");t.className="ttl";t.textContent="📖 ルール / 遊び方";var c=document.createElement("button");c.id="sx-rules-close";c.textContent="✕";c.addEventListener("click",close);head.appendChild(t);head.appendChild(c);body=document.createElement("div");body.id="sx-rules-body";var sk=document.createElement("div");sk.className="sx-rules-skel";sk.textContent="読み込み中…";body.appendChild(sk);inner.appendChild(head);inner.appendChild(body);m.appendChild(inner);m.addEventListener("click",function(e){if(e.target===m)close()});document.body.appendChild(m);var slug=getSlug();var cached=lc(slug);if(cached){body.textContent=cached}fetchRules(slug).then(function(r){if(r){sc(slug,r);body.textContent=r}else if(!cached){body.textContent="このアプリのルールはまだ用意されていません。"}}).catch(function(){if(!cached)body.textContent="読み込みに失敗しました"});}m.classList.add("open")}function close(){if(m)m.classList.remove("open")}b.addEventListener("click",open);})();</script>
+<script>/* spark-share-v1 */(function(){var SU=location.href,TT=document.title;function share(){if(navigator.share){navigator.share({title:TT,url:SU}).catch(function(){})}else{try{navigator.clipboard.writeText(SU);if(window.SX)SX.success("URLをコピーしました")}catch(_){}}}window.SX_SHARE=share;document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-share],.sx-share,#btn-share");if(t){e.preventDefault();share()}})})();</script>
+</body>
+</html>
